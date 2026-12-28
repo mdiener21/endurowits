@@ -19,12 +19,12 @@ export const LEVELS = [
   { id: 'roll', name: 'First roll', group: 'Yard', bike: 'enduro', route: 'yard', light: 'morning', assist: { ...school, clutch: 0, shift: 0 },
     goal: 'Pull away without stalling, then stop at the cones.', learn: ['Left thumb: clutch lever. Right thumb: throttle and gears', 'The bite point is where the clutch starts to pull', 'Slow hand on the clutch, steady hand on the throttle'],
     steps: [
-      S('Neutral. Push the throttle up and let it spring back.', 'throttle', ({ b }) => b.rpm > b.spec.red * 0.42),
-      S('Touch and hold the clutch. The engine is now cut off from the wheel.', 'clutch', (c) => (c.mem.t = c.inp.clutch > 0.9 ? (c.mem.t || 0) + c.dt : 0) > 0.6),
-      S('Keep holding it and tap gear up once for first.', 'up', ({ b }) => b.gear === 1),
-      S('A little throttle, then slide your left thumb down slowly. Feel it bite.', 'clutch', ({ b }) => b.gear === 1 && b.running && b.v > 1.6),
-      S('You are rolling. Let the clutch out fully and ride to the cones.', 'throttle', ({ b, s, inp }) => s > 48 && inp.clutch < 0.3 && b.running),
-      S('Clutch in, then squeeze both brakes to a stop.', 'front', ({ b, inp }) => b.speed < 0.25 && (inp.front > 0.05 || inp.rear > 0.05 || inp.clutch > 0.5)),
+      S('Neutral. Push the throttle up and let it spring back.', 'throttle', ({ b }) => b.rpm > b.spec.red * 0.42, { key: 'Neutral. Press W for a moment, then let go.' }),
+      S('Touch and hold the clutch. The engine is now cut off from the wheel.', 'clutch', (c) => (c.mem.t = c.inp.clutch > 0.9 ? (c.mem.t || 0) + c.dt : 0) > 0.6, { key: 'Hold C, the clutch. The engine is now cut off from the wheel.' }),
+      S('Keep holding it and tap gear up once for first.', 'up', ({ b }) => b.gear === 1, { key: 'Keep holding C and tap E once for first gear.' }),
+      S('A little throttle, then slide your left thumb down slowly. Feel it bite.', 'clutch', ({ b }) => b.gear === 1 && b.running && b.v > 1.6, { key: 'Hold F for a little throttle, then let go of C. It eases out by itself. Feel it bite.' }),
+      S('You are rolling. Let the clutch out fully and ride to the cones.', 'throttle', ({ b, s, inp }) => s > 48 && inp.clutch < 0.3 && b.running, { key: 'You are rolling. Keep F pressed and ride to the cones.' }),
+      S('Clutch in, then squeeze both brakes to a stop.', 'front', ({ b, inp }) => b.speed < 0.25 && (inp.front > 0.05 || inp.rear > 0.05 || inp.clutch > 0.5), { key: 'Hold C, then S for both brakes, until you stop.' }),
     ], hint: 'Stalling is normal. Pull the clutch to restart and let it out slower.' },
   { id: 'stop', name: 'Stopping', group: 'Yard', bike: 'enduro', route: 'yard', light: 'morning', assist: { ...school, abs: 0.6 },
     goal: 'Compare rear, front and both brakes from 30 km/h.', learn: ['The front brake does most of the work on tarmac', 'Squeeze, never grab: the front tyre needs a moment to load up', 'Both brakes together stop shortest and keep the bike level'],
@@ -43,10 +43,10 @@ export const LEVELS = [
     zones: [Z(6, 32, 'Tap Stand now, before the bumps start.', 'stand', ({ b }) => b.standing > 0.6, 'Stand up before the bumps, not in them.'), Z(32, 112, 'Knees soft. Hold 15 to 35 km/h across the rollers.', 'throttle', ({ b }) => b.standing > 0.6 && kmh(b) > 12 && kmh(b) < 38, 'Standing, with an even throttle.')] },
   { id: 'climb', name: 'Climbing', group: 'Off road', bike: 'enduro', route: 'hill', from: 14, to: 80, light: 'day', assist: { ...school, balance: 0.7, traction: 0.7 },
     goal: 'Reach the top in one go.', learn: ['Build speed before the hill, not on it', 'Stand and move forward so the front wheel stays down', 'Hold the throttle steady. If the wheel spins, ease off a little'],
-    zones: [Z(14, 38, 'Stand up and carry about 25 km/h into the hill.', 'stand', ({ b }) => b.standing > 0.6, 'Stand up first.'), Z(38, 68, 'Push the stick forward: chest over the bars. Steady throttle.', 'stick', ({ b, inp }) => b.lean > 0.2 && b.standing > 0.6 && inp.thr > 0.15, 'Weight forward, throttle steady.')] },
+    zones: [Z(14, 38, 'Stand up and carry about 25 km/h into the hill.', 'stand', ({ b }) => b.standing > 0.6, 'Stand up first.'), Z(38, 68, 'Push your weight forward: chest over the bars. Steady throttle.', 'stick', ({ b, inp }) => b.lean > 0.2 && b.standing > 0.6 && inp.thr > 0.15, 'Weight forward, throttle steady.')] },
   { id: 'descend', name: 'Descending', group: 'Off road', bike: 'enduro', route: 'hill', from: 76, to: 146, light: 'day', assist: { ...school, abs: 0.6, balance: 0.7 },
     goal: 'Ride down slowly and under control.', learn: ['Weight back, arms almost straight, look past the bottom', 'First or second gear: the engine is your third brake', 'Mostly rear brake, a gentle squeeze of front, never locked'],
-    zones: [Z(76, 86, 'Stand up and pull the stick back: hips over the rear fender.', 'stick', ({ b }) => b.lean < -0.2 && b.standing > 0.6, 'Hips back before the edge.'), Z(86, 134, 'Throttle closed, drag the rear brake. Stay under 25 km/h.', 'rear', ({ b, inp }) => b.lean < -0.2 && inp.thr < 0.1 && kmh(b) < 27, 'Weight back, throttle closed, under 25 km/h.')] },
+    zones: [Z(76, 86, 'Stand up and shift your weight back: hips over the rear fender.', 'stick', ({ b }) => b.lean < -0.2 && b.standing > 0.6, 'Hips back before the edge.'), Z(86, 134, 'Throttle closed, drag the rear brake. Stay under 25 km/h.', 'rear', ({ b, inp }) => b.lean < -0.2 && inp.thr < 0.1 && kmh(b) < 27, 'Weight back, throttle closed, under 25 km/h.')] },
   { id: 'adventure', name: 'Lake to lookout', group: 'Two styles', bike: 'adventure', route: 'adventure', from: 96, light: 'golden', assist: { ...school, balance: 0.85 },
     goal: 'Take the big bike along the lake, through the ford and up to the lookout.', learn: ['230 kg: plan early, brake early, keep it smooth', 'Steer from the pegs: press the inside one and let the bike lean below you', 'No jumping. Roll over obstacles and keep both wheels down'],
     zones: [Z(96, 200, 'Loose gravel. Stand up, light hands, let the bars move a little.', 'stand', ({ b }) => b.standing > 0.6 && kmh(b) < 62, 'Standing gives you more balance on gravel.'), Z(200, 400, 'Look 50 metres ahead. Be done braking before the bend.', 'stick', ({ b }) => Math.abs(b.steer) < 0.35 || (b.brakeF < 0.25 && kmh(b) < 50), 'Brake in a straight line, then turn.'),
@@ -74,7 +74,8 @@ export class Lesson {
     this.end = level.to || route.length - (route.closed ? 3 : 6); this.zones = level.steps ? [] : zonesFor(level, route); this.sent = '';
   }
   begin() { if (this.level.steps) this.prompt(this.level.steps[0]); else this.ui.coach(this.level.goal); }
-  prompt(s) { this.ui.coach(s.say, s.show); }
+  text(s) { return document.body.classList.contains('keys') && s.key || s.say; }
+  prompt(s) { this.ui.coach(this.text(s), s.show); }
   event(e) {
     if (e.type === 'stall') { this.stalls++; this.ui.coach(this.level.hint || 'Stalled. Pull the clutch, then let it out slower with a touch of throttle.', 'clutch', 'warn'); this.sent = ''; this.flash = 2.4; }
     if (e.type === 'grind') this.ui.coach('Clutch first, then the gear.', 'clutch', 'warn'); if (e.type === 'overrev') this.ui.coach('Too fast for that gear. Slow down first.', 'rear', 'warn');
@@ -85,9 +86,9 @@ export class Lesson {
     if (p.d < 14 && p.s < this.s + 24) this.s = Math.max(p.s, this.s - (L.steps ? 99 : 0));
     if (b.state !== 'ride') return;
     if (L.steps) {
-      const step = L.steps[this.i], c = { b, inp, mem: this.mem, data: this.data, s: p.s, dt, say: (x) => this.ui.coach(x, step.show), note: (x) => this.ui.note(x), again: (x) => { this.mem = {}; this.resets++; this.ui.respawn(true); this.ui.coach(`${x} ${step.say}`, step.show, 'warn'); } };
+      const step = L.steps[this.i], c = { b, inp, mem: this.mem, data: this.data, s: p.s, dt, say: (x) => this.ui.coach(x, step.show), note: (x) => this.ui.note(x), again: (x) => { this.mem = {}; this.resets++; this.ui.respawn(true); this.ui.coach(`${x} ${this.text(step)}`, step.show, 'warn'); } };
       if (step.done(c)) { this.i++; this.mem = {}; this.ui.good(); if (this.i >= L.steps.length) this.finish(); else { if (L.steps[this.i].reset) this.ui.respawn(true); this.prompt(L.steps[this.i]); } }
-      else if (!step.reset && this.i === L.steps.length - 1 && L.id === 'roll' && p.s > 90) c.again('Past the cones.');
+      else if (!step.reset && this.i === L.steps.length - 1 && L.id === 'roll' && p.s > 90) { this.i = 2; this.mem = {}; this.resets++; this.ui.respawn(true); this.ui.coach(`Past the cones. ${this.text(L.steps[2])}`, L.steps[2].show, 'warn'); }
       else if (L.to && p.s > L.to) c.again('End of the practice road.');
       this.progress = this.i / L.steps.length; return;
     }

@@ -16,15 +16,22 @@ To test on a phone, open `http://<your computer's IP>:8080` in the same network.
 
 ## Controls
 
-| Touch | Does | Keyboard, for testing |
+| Action | Touch | Keyboard |
 | --- | --- | --- |
-| Stick left, right | Steer | A, D or arrow keys |
-| Stick up, down | Weight forward, back | I, K |
-| Gas | Throttle, analogue | W or up |
-| Front, Rear | Brakes, pressure builds while held | L, J, or S for both |
-| Clutch | Touch pulls it in, slide down to let it out | Left shift |
-| + and − | Gear up, down | E, Q |
-| Stand | Stand or sit | Space |
+| Throttle | Gas | W or ↑ |
+| Gentle throttle | Gas, a little | F |
+| Steer | Stick left, right | A, D or ← → |
+| Both brakes | Front and Rear | S or ↓ |
+| Front brake, rear brake | Front, Rear | L, J |
+| Weight forward, back | Stick up, down | I, K |
+| Stand or sit | Stand | Space |
+| Clutch | Touch pulls it in, slide down to let it out | Hold C or Shift. Let go and it eases out |
+| Gear up, down | + and − | E, Q |
+| Back to the trail | Arrow button | R |
+| Camera, restart, sound | Camera button, pause menu | V, T, M |
+| Pause, key list, confirm | Pause button | P or Esc, H, Enter |
+
+The keys use their position on the keyboard and sit in the same place on German and English layouts.
 
 ## Code
 

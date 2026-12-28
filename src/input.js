@@ -10,7 +10,14 @@ export class Input {
     // Clutch: touch pulls the lever in, sliding the thumb down lets it out
     let y0 = 0; this.hold(el.clutch, (e) => { this.v.clutch = clamp(1 - Math.max(0, e.clientY - y0) / 95, 0, 1); }, () => { this.v.clutch = 0; }, (e) => { y0 = e.clientY; });
     this.tap($('#up'), () => this.onshift?.(1)); this.tap($('#down'), () => this.onshift?.(-1)); this.tap($('#stand'), () => { this.stand = !this.stand; });
-    addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey) return; this.keys.add(e.code); if (e.code === 'KeyE') this.onshift?.(1); if (e.code === 'KeyQ') this.onshift?.(-1); if (e.code === 'Space' && this.active) { this.stand = !this.stand; e.preventDefault(); } if (e.code === 'KeyR') this.onreset?.(); if (e.code === 'Escape') this.onpause?.(); if (this.active && e.code.startsWith('Arrow')) e.preventDefault(); });
+    addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return; const c = e.code; this.onkeys?.();
+      if (this.riding?.()) {   // movement keys only while riding, so menus keep normal keyboard use
+        if (c.startsWith('Arrow') || c === 'Space' || c === 'Tab') e.preventDefault(); if (e.repeat) return; this.keys.add(c);
+        if (c === 'KeyE') this.onshift?.(1); if (c === 'KeyQ') this.onshift?.(-1); if (c === 'Space') this.stand = !this.stand;
+      }
+      if (!e.repeat) this.oncommand?.(c, e);
+    });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => this.clear());
     root.addEventListener('contextmenu', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   }
@@ -22,11 +29,13 @@ export class Input {
   }
   clear() { this.keys.clear(); this.ends.forEach((f) => f()); }
   read(dt) {
-    const k = (c) => this.keys.has(c) ? 1 : 0, v = this.v, ramp = (n, t, up) => { const q = this[n] || 0; return (this[n] = t > q ? Math.min(t, q + up * dt) : Math.max(t, q - 9 * dt)); };
-    const kx = k('ArrowRight') - k('ArrowLeft') + k('KeyD') - k('KeyA'), ky = k('KeyK') - k('KeyI');
+    const any = (...c) => c.some((q) => this.keys.has(q)) ? 1 : 0, v = this.v, kx = any('ArrowRight', 'KeyD') - any('ArrowLeft', 'KeyA');
+    // Keys are on or off, so each one moves its control at the speed a hand would
+    const ramp = (n, t, up, down = 9) => { const q = this[n] || 0; return (this[n] = t > q ? Math.min(t, q + up * dt) : Math.max(t, q - down * dt)); };
     this.kx ||= 0; this.kx = kx === 0 ? this.kx * Math.exp(-14 * dt) : clamp(this.kx + kx * 5 * dt, -1, 1);
-    const out = { steer: -clamp(v.stick[0] + this.kx, -1, 1), body: clamp(-v.stick[1] - ky, -1, 1), stand: this.stand, thr: Math.max(v.thr, ramp('kt', (k('ArrowUp') || k('KeyW')) * 0.85, 3)), front: ramp('fb', this.on.front || k('KeyL') || k('ArrowDown') || k('KeyS') ? 1 : 0, 1.5), rear: ramp('rb', this.on.rear || k('KeyJ') || k('ArrowDown') || k('KeyS') ? 1 : 0, 1.9), clutch: Math.max(v.clutch, ramp('kc', k('ShiftLeft'), 12)) };
+    const both = any('KeyS', 'ArrowDown'), gas = any('KeyW', 'ArrowUp') ? 0.9 : any('KeyF') ? 0.3 : 0, w = this.kw = clamp((this.kw || 0) + clamp(any('KeyI') - any('KeyK') - (this.kw || 0), -7 * dt, 7 * dt), -1, 1);
+    const out = { steer: -clamp(v.stick[0] + this.kx, -1, 1), body: clamp(w - v.stick[1], -1, 1), stand: this.stand, thr: Math.max(v.thr, ramp('kt', gas, 2.2)), front: ramp('fb', this.on.front || any('KeyL') || both, 1.5), rear: ramp('rb', this.on.rear || any('KeyJ') || both, 1.9), clutch: Math.max(v.clutch, ramp('kc', any('KeyC', 'ShiftLeft', 'ShiftRight'), 12, 0.45)) };
     if (Math.abs(out.body) < 0.18) out.body = 0; else out.body = Math.sign(out.body) * (Math.abs(out.body) - 0.18) / 0.82;
-    this.el.knob.style.transform = `translate(${v.stick[0] * 60}%,${v.stick[1] * 60}%)`; this.el.thr.style.setProperty('--v', out.thr); this.el.front.style.setProperty('--v', out.front); this.el.rear.style.setProperty('--v', out.rear); this.el.clutch.style.setProperty('--v', out.clutch); return out;
+    this.el.knob.style.transform = `translate(${-out.steer * 60}%,${clamp(v.stick[1] - w, -1, 1) * 60}%)`; this.el.thr.style.setProperty('--v', out.thr); this.el.front.style.setProperty('--v', out.front); this.el.rear.style.setProperty('--v', out.rear); this.el.clutch.style.setProperty('--v', out.clutch); return out;
   }
 }

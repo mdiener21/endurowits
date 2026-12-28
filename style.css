@@ -62,6 +62,12 @@ fieldset{border:0;margin:0 0 12px;padding:0}legend{padding:0;margin-bottom:5px;f
 #mid{display:grid;grid-template-columns:64px 64px;gap:8px}#mid button{height:50px;font-size:17px}#up,#down{font-size:28px!important}#stand{grid-column:1/-1}#stand.on,#stand[aria-pressed=true]{background:var(--snow);color:var(--ink);text-shadow:none}#mid .lever{height:76px}
 .cue{border-color:var(--sign)!important;animation:cue 1s ease-in-out infinite alternate}@keyframes cue{to{box-shadow:0 0 0 7px #f4b61688}}#tools .cue{background:var(--sign);color:var(--ink)}
 .gone{display:none!important}
+/* Keyboard hints, shown on computers or after the first key press */
+kbd,.kb{display:none}.keys .kb{display:block}.keys .row .kb{display:block}
+.start{display:flex;gap:8px}
+.keys kbd{display:block;position:absolute;right:4px;top:4px;min-width:20px;padding:0 5px;background:var(--snow);color:var(--ink);font:700 13px/19px var(--type);text-align:center;text-shadow:none;border-radius:3px}
+#mid button{position:relative}.keys #stick span{visibility:hidden}.keys #stick kbd{right:auto}.keys #stick .kn{left:calc(50% - 10px);top:6px}.keys #stick .ks{left:calc(50% - 10px);top:auto;bottom:6px}.keys #stick .kw{left:6px;top:calc(50% - 10px)}.keys #stick .ke{left:auto;right:6px;top:calc(50% - 10px)}
+dl.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:5px 18px;margin:12px 0}dl.keys div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline}dl.keys dt{padding:1px 6px;background:#e2ddcf;font-weight:700;font-size:15px;text-align:center}dl.keys dd{margin:0;font-size:16px}
 @media (orientation:portrait){#coach{top:calc(var(--t) + 118px);left:12px;right:12px;width:auto;transform:none}#note{top:32%}#pads{bottom:calc(var(--b) + 20px)}#left{flex-direction:column;align-items:start}#clutch{width:136px;height:64px}#clutch::before{transform-origin:0 50%;transform:scaleX(var(--v,0))}#stick{width:142px;height:142px}#throttle{height:226px}}
 @media (orientation:portrait) and (max-width:374px){#mid{grid-template-columns:54px 54px;gap:6px}#throttle{width:62px}#stick,#clutch{width:124px}#stick{height:124px}}
 @media (orientation:landscape){#menu{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(300px,460px);gap:24px;padding-top:0;background:linear-gradient(90deg,#0f1a1599,#0f1a1500 60%)}#menu header{align-content:center;grid-template-columns:auto;justify-items:start;gap:12px;padding:0}#menu h1{font-size:clamp(40px,6.9vw,104px)}#signs{padding-top:calc(var(--t) + 14px)}.panel{max-height:calc(100% - 12px)}}

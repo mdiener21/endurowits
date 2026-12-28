@@ -19,7 +19,7 @@ const cam = { eye: [0, 40, 0], at: [0, 0, 0], yaw: 0, fov: 1, roll: 0, fresh: tr
 const PUFFS = 170, puff = Array.from({ length: PUFFS }, () => ({ t: 0 })), puffData = new Float32Array(PUFFS * 8); let puffI = 0;
 
 // ---------- menus ----------
-const show = (id) => { for (const e of ['load', 'menu', 'sheet', 'hud']) $('#' + e).hidden = e !== id && !(e === 'hud' && id === 'sheet' && (mode === 'pause' || mode === 'result')); };
+const show = (id) => { for (const e of ['load', 'menu', 'sheet', 'hud']) $('#' + e).hidden = e !== id && !(e === 'hud' && id === 'sheet' && (mode === 'pause' || mode === 'result' || (mode === 'help' && helpFrom !== 'menu'))); };
 function drawMenu() {
   const next = LEVELS.find((l) => !store.stamps[l.id]); let g = '', h = '';
   LEVELS.forEach((l, i) => { if (l.group !== g) { g = l.group; h += `<h2>${g}</h2>`; } const s = store.stamps[l.id] || []; h += `<button class="sign${l === next ? ' next' : ''}" data-l="${l.id}"><span>${i + 1}</span><span>${l.name}<small>${l.pick ? 'Either bike' : BIKES[l.bike].kind === 'Adventure' ? 'Adventure bike' : 'Enduro bike'}</small></span><span class="dots" aria-label="${s.filter(Boolean).length} of 3 stamps">${[0, 1, 2].map((k) => `<i class="${s[k] ? 'on' : ''}"></i>`).join('')}</span></button>`; });
@@ -36,9 +36,16 @@ function openLevel(l) {
 const PLACES = { yard: ['Training yard', 'yard', 6], lake: ['Lake road', 'adventure', 110], cross: ['Motocross track', 'motocross', 2], pass: ['Mountain pass', 'enduro', 560] };
 const roam = { bike: 'enduro', place: 'lake', light: 'sunset', assist: 'full' };
 function openFree() { mode = 'free'; sheet(`<h2 id="sheetName">Free ride</h2>${opts('Bike', [['enduro', 'Enduro, 108 kg'], ['adventure', 'Adventure, 228 kg']], roam.bike)}${opts('Start', Object.entries(PLACES).map(([k, v]) => [k, v[0]]), roam.place)}${opts('Light', [['morning', 'Morning'], ['day', 'Midday'], ['golden', 'Golden hour'], ['sunset', 'Sunset']], roam.light)}${opts('Assists', [['full', 'Full'], ['some', 'Shift yourself'], ['off', 'Off']], roam.assist)}<div class="row"><button data-a="menu">Back</button><button class="go" data-a="roam">Start riding</button></div>`); }
+const KEYS = [['W or ↑', 'Throttle'], ['F', 'Gentle throttle, about a third'], ['A D or ← →', 'Steer left, right'], ['S or ↓', 'Both brakes'], ['L', 'Front brake only'], ['J', 'Rear brake only'], ['I', 'Weight forward'], ['K', 'Weight back'], ['Space', 'Stand up, sit down'], ['C or Shift', 'Clutch: hold to pull, let go and it eases out'], ['E', 'Gear up'], ['Q', 'Gear down'], ['R', 'Back to the trail'], ['V', 'Change camera'], ['T', 'Restart the level'], ['P or Esc', 'Pause, keep riding'], ['M', 'Sound on, off'], ['H', 'This list'], ['Enter', 'Press the yellow button']];
+let helpFrom = null;
+function help() {   // opens over the menu or a ride and returns to where it came from
+  if (mode === 'help') return closeHelp(); if (!['menu', 'ride', 'pause'].includes(mode)) return; helpFrom = mode; if (mode === 'ride') input.clear(); mode = 'help';
+  sheet(`<h2 id="sheetName">Keyboard</h2><dl class="keys">${KEYS.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl><p class="fine">With the mouse you can click every button, and drag the stick, gas and clutch on screen.</p><div class="row"><button class="go" data-a="helpdone">${helpFrom === 'menu' ? 'Back' : 'Keep riding'}</button></div>`);
+}
+function closeHelp() { if (helpFrom === 'menu') { mode = 'menu'; show('menu'); } else { mode = 'ride'; show('hud'); } }
 function pause() {
   if (mode !== 'ride') return; mode = 'pause'; input.clear();
-  sheet(`<h2 id="sheetName">Paused</h2>${opts('Assists', [['level', 'As planned'], ['full', 'Full'], ['some', 'Shift yourself'], ['off', 'Off']], store.assist)}${opts('Graphics', [['auto', 'Automatic'], ...TIERS.map((t, i) => [i, t.name])], store.tier)}${opts('Motion blur', [[true, 'On'], [false, 'Off']], store.blur)}${opts('Sound', [[true, 'On'], [false, 'Off']], store.sound)}<div class="row"><button data-a="menu">Leave</button><button data-a="again">Restart</button><button class="go" data-a="resume">Keep riding</button></div>`);
+  sheet(`<h2 id="sheetName">Paused</h2>${opts('Assists', [['level', 'As planned'], ['full', 'Full'], ['some', 'Shift yourself'], ['off', 'Off']], store.assist)}${opts('Graphics', [['auto', 'Automatic'], ...TIERS.map((t, i) => [i, t.name])], store.tier)}${opts('Motion blur', [[true, 'On'], [false, 'Off']], store.blur)}${opts('Sound', [[true, 'On'], [false, 'Off']], store.sound)}<div class="row"><button data-a="menu">Leave</button><button id="keys" class="kb">Keyboard</button><button data-a="again">Restart</button><button class="go" data-a="resume">Keep riding</button></div>`);
 }
 function result(r) {
   mode = 'result'; input.clear(); sound.chime(true); const had = store.stamps[level.id] || [], n = LEVELS.indexOf(level) + 1; store.stamps[level.id] = r.stamps.map((v, i) => v || !!had[i]); const b = store.best[level.id]; if (!b || r.time < b) store.best[level.id] = Math.round(r.time * 10) / 10; save();
@@ -49,7 +56,7 @@ const applyAssist = () => { const base = lesson ? level.assist : ASSISTS[roam.as
 
 addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; sound.unlock(); const { l, a, o, v } = b.dataset;
-  if (l) return openLevel(LEVELS.find((q) => q.id === l)); if (b.id === 'free') return openFree(); if (b.id === 'pause') return pause(); if (b.id === 'reset') return ui.respawn(false, true); if (b.id === 'cam') { store.cam = (store.cam + 1) % 3; cam.fresh = true; ui.note(['Chase camera', 'Helmet camera', 'Side camera'][store.cam]); return save(); }
+  if (l) return openLevel(LEVELS.find((q) => q.id === l)); if (b.id === 'free') return openFree(); if (b.id === 'keys') return help(); if (a === 'helpdone') return closeHelp(); if (b.id === 'pause') return pause(); if (b.id === 'reset') return ui.respawn(false, true); if (b.id === 'cam') { store.cam = (store.cam + 1) % 3; cam.fresh = true; ui.note(['Chase camera', 'Helmet camera', 'Side camera'][store.cam]); return save(); }
   if (a === 'menu') toMenu(); if (a === 'start') startLevel(); if (a === 'roam') startFree(); if (a === 'resume') { mode = 'ride'; show('hud'); } if (a === 'again') level ? startLevel() : startFree(); if (a === 'next') openLevel(LEVELS[LEVELS.indexOf(level) + 1]); if (a === 'free') openFree();
   if (o) {
     for (const s of b.parentNode.children) s.setAttribute('aria-pressed', s === b); const val = v === 'true' ? true : v === 'false' ? false : v;
@@ -79,7 +86,7 @@ function props(route) {   // cones, signs and gates for the chosen level
   if (route && !level.steps) { const a = route.at((level.to || route.length - (route.closed ? 3 : 6))), w = level.route === 'motocross' ? 5.4 : level.route === 'slalom' ? 2.2 : 4, c = Math.cos(a.yaw), n = -Math.sin(a.yaw); gate(m, a, w, y(a.x - c * w, a.z - n * w), y(a.x + c * w, a.z + n * w), true); }
   return m.p.length ? [R.logs, R.part(m)] : [R.logs];
 }
-function begin(spec, light, p) { bike.spec = BIKES[spec]; bike.place(p.x, p.z, p.yaw); bike.mud = 0; R.setLight(light); applyAssist(); safe = [p]; cam.fresh = true; respawnT = 0; input.clear(); input.stand = false; input.active = true; mode = 'ride'; show('hud'); setPads(); }
+function begin(spec, light, p) { document.activeElement?.blur(); bike.spec = BIKES[spec]; bike.place(p.x, p.z, p.yaw); bike.mud = 0; R.setLight(light); applyAssist(); safe = [p]; cam.fresh = true; respawnT = 0; input.clear(); input.stand = false; input.active = true; mode = 'ride'; show('hud'); setPads(); }
 function startLevel() { free = null; const r = world.routes[level.route]; R.props = props(r); lesson = new Lesson(level, r, bike, ui); const p = r.at(level.from || 2); if (level.id === 'descend') p.yaw = Math.PI / 2; begin(level.pick ? level.bikeNow : level.bike, level.light, p); lesson.begin(); }
 function startFree() { level = lesson = null; free = true; R.props = [R.logs]; const [, r, s] = PLACES[roam.place]; store.assist = 'level'; begin(roam.bike, roam.light, world.routes[r].at(s)); ui.coach(''); ui.note(PLACES[roam.place][0]); }
 function setPads() { const a = bike.assist, want = { clutch: !a.clutch, up: !a.shift, down: !a.shift }; for (const k in want) $('#' + k).classList.toggle('gone', !want[k]); $('#track').hidden = !lesson; }
@@ -95,7 +102,7 @@ function dust(b, dt) {
 
 function updateCamera(b, dt, ratio) {
   const tall = ratio < 1; let want;
-  if (mode === 'menu' || mode === 'brief' || mode === 'free') { orbit += dt * 0.05; const a = -2.0 + Math.sin(orbit) * 0.35, d = tall ? 7.4 : 5.2, c = Math.cos(a), s = Math.sin(a); const sh = tall ? 0 : -1.0; cam.eye = [b.x + s * d, 0, b.z + c * d]; cam.eye[1] = Math.max(world.raw(cam.eye[0], cam.eye[2]) + 0.5, b.y + 0.35); cam.at = [b.x + c * sh, b.y + (tall ? 0.0 : 0.6), b.z - s * sh]; cam.fov = tall ? 1.1 : 0.85; cam.fresh = true; return; }
+  if (mode === 'menu' || mode === 'brief' || mode === 'free' || mode === 'help') { orbit += dt * 0.05; const a = -2.0 + Math.sin(orbit) * 0.35, d = tall ? 7.4 : 5.2, c = Math.cos(a), s = Math.sin(a); const sh = tall ? 0 : -1.0; cam.eye = [b.x + s * d, 0, b.z + c * d]; cam.eye[1] = Math.max(world.raw(cam.eye[0], cam.eye[2]) + 0.5, b.y + 0.35); cam.at = [b.x + c * sh, b.y + (tall ? 0.0 : 0.6), b.z - s * sh]; cam.fov = tall ? 1.1 : 0.85; cam.fresh = true; return; }
   const sp = b.speed, mv = sp > 2 ? Math.atan2(b.vx, b.vz) : b.yaw, dy = Math.atan2(Math.sin(mv - b.yaw), Math.cos(mv - b.yaw)), ty = b.yaw + clamp(dy, -0.7, 0.7) * 0.6, k = b.state === 'crash' ? 1.5 : 1;
   if (cam.fresh) cam.yaw = ty; cam.yaw += Math.atan2(Math.sin(ty - cam.yaw), Math.cos(ty - cam.yaw)) * (1 - Math.exp(-(3.2 + sp * 0.12) * dt)); const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), base = tall ? 1.28 : 0.98; let fov = base + clamp(sp / 28, 0, 1) * 0.24, up = [0, 1, 0]; const rough = b.state === 'ride' && b.Nf + b.Nr > 0 ? clamp(sp / 24, 0, 1) * 0.02 : 0;
   if (store.cam === 1 && b.state === 'ride') { const e = rig.eye || [b.x, b.y + 0.8, b.z], h = b.yaw + b.yr * 0.22, q = Math.sin(h), w = Math.cos(h); cam.smooth = cam.fresh || !cam.smooth ? e[1] - b.y : damp(cam.smooth, e[1] - b.y, 14, dt); cam.eye = [e[0] + q * 0.1, b.y + cam.smooth, e[2] + w * 0.1]; cam.at = add(cam.eye, [q, b.pitch * 0.5 - (tall ? 0.52 : 0.36), w]); up = norm([-w * -b.roll * 0.45, 1, q * -b.roll * 0.45]); up = norm([Math.cos(h) * b.roll * 0.45, 1, -Math.sin(h) * b.roll * 0.45]); cam.fov = fov + 0.14; cam.up = up; cam.fresh = false; return; }
@@ -106,8 +113,8 @@ function updateCamera(b, dt, ratio) {
   cam.shake *= Math.exp(-6 * dt); const j = cam.shake * 0.09 + rough * 0.5; cam.eye[1] += Math.sin(clock * 47) * j; cam.eye[0] += Math.sin(clock * 39) * j * 0.6; cam.fov = cam.fresh ? fov : damp(cam.fov, fov, 4, dt); cam.roll = damp(cam.roll, b.roll * 0.12, 5, dt); cam.up = norm([Math.cos(cam.yaw) * cam.roll, 1, -Math.sin(cam.yaw) * cam.roll]); cam.fresh = false;
 }
 
-const E = { speed: $('#speed'), gear: $('#gear'), rpm: $('#rpm i'), ground: $('#ground'), track: $('#track i'), stand: $('#stand') }; const text = (e, t) => { if (e._t !== t) e.textContent = e._t = t; };
-function hud(b) { text(E.speed, String(Math.round(b.speed * 3.6))); text(E.gear, b.gear ? String(b.gear) : 'N'); E.rpm.style.transform = `scaleX(${clamp(b.rpm / b.spec.red, 0, 1) * 0.86 + 0.001})`; text(E.ground, b.running ? SURFACE[b.surf].name : 'Engine off'); text(E.stand, input.stand ? 'Sit' : 'Stand'); E.stand.setAttribute('aria-pressed', input.stand); if (lesson) E.track.style.transform = `scaleX(${lesson.progress || 0})`; }
+const E = { speed: $('#speed'), gear: $('#gear'), rpm: $('#rpm i'), ground: $('#ground'), track: $('#track i'), stand: $('#stand'), standText: $('#stand span') }; const text = (e, t) => { if (e._t !== t) e.textContent = e._t = t; };
+function hud(b) { text(E.speed, String(Math.round(b.speed * 3.6))); text(E.gear, b.gear ? String(b.gear) : 'N'); E.rpm.style.transform = `scaleX(${clamp(b.rpm / b.spec.red, 0, 1) * 0.86 + 0.001})`; text(E.ground, b.running ? SURFACE[b.surf].name : 'Engine off'); text(E.standText, input.stand ? 'Sit' : 'Stand'); E.stand.setAttribute('aria-pressed', input.stand); if (lesson) E.track.style.transform = `scaleX(${lesson.progress || 0})`; }
 
 function tick(dt) {
   clock += dt; const b = bike; let inp = input.read(dt);
@@ -131,11 +138,20 @@ function frame(now) {
   requestAnimationFrame(frame); if (R.lost || self.__hold) return; const ms = now - last; last = now; if (ms > 0 && ms < 400) adapt(ms); step(clamp(ms / 1000, 0.001, 0.05));
 }
 function step(dt) {
-  const still = mode === 'pause'; if (!still) tick(dt); const c = R.canvas, ratio = c.clientWidth / c.clientHeight; if (cam.fresh) R.prev = null; if (!still) updateCamera(bike, dt, ratio);
+  const still = mode === 'pause' || (mode === 'help' && helpFrom !== 'menu'); if (!still) tick(dt); const c = R.canvas, ratio = c.clientWidth / c.clientHeight; if (cam.fresh) R.prev = null; if (!still) updateCamera(bike, dt, ratio);
   const parts = still && rig.out ? rig.out : rig.update(bike, dt), n = still ? 0 : dust(bike, dt), helmet = store.cam === 1 && mode === 'ride' && bike.state === 'ride'; for (const p of parts) p.hide = helmet && (p.part === rig.rider.head || p.part === rig.rider.torso);
   R.draw({ eye: cam.eye, at: cam.at, up: cam.up || [0, 1, 0], fov: cam.fov }, parts, puffData, n, [bike.x, bike.y, bike.z], still ? 0.0001 : dt); sound.update(bike, mode === 'ride' || mode === 'result');
 }
-input.onshift = (d) => { if (mode === 'ride') bike.shift(d, input.v.clutch > 0.5 || input.kc > 0.5); }; input.onreset = () => mode === 'ride' && ui.respawn(false, true); input.onpause = pause; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+input.onshift = (d) => { if (mode === 'ride') bike.shift(d, input.v.clutch > 0.5 || input.kc > 0.5); };
+input.riding = () => mode === 'ride'; input.onkeys = () => { document.body.classList.add('keys'); };
+input.oncommand = (c, e) => {
+  if (c === 'KeyH') return help();
+  if (c === 'Escape' || c === 'KeyP') { if (mode === 'ride') return pause(); if (mode === 'pause') { mode = 'ride'; return show('hud'); } if (mode === 'help') return closeHelp(); if (mode === 'brief' || mode === 'free') return toMenu(); }
+  if (c === 'Enter' && !$('#sheet').hidden && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); return $('#sheet .go')?.click(); }
+  if (c === 'KeyM') { store.sound = sound.on = !store.sound; save(); return mode === 'ride' && ui.note(store.sound ? 'Sound on' : 'Sound off'); }
+  if (mode !== 'ride') return; sound.unlock();
+  if (c === 'KeyR') ui.respawn(false, true); if (c === 'KeyV') $('#cam').click(); if (c === 'KeyT') level ? startLevel() : startFree();
+}; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 async function boot() {
   const bar = $('#loadBar'), t = $('#loadText'), wait = () => new Promise((r) => setTimeout(r, 0)); let mark = performance.now();
@@ -143,6 +159,7 @@ async function boot() {
   await wait(); for (const [f, s] of world.generate()) { if (performance.now() - mark > 40) { bar.style.width = f * 90 + '%'; t.textContent = s; await wait(); mark = performance.now(); } }
   t.textContent = 'Filling the lake'; await wait(); R.tier = store.tier === 'auto' ? 2 : +store.tier; auto.on = store.tier === 'auto'; R.blur = store.blur && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0; sound.on = store.sound; R.setWorld(world); bar.style.width = '96%'; await wait();
   rig = new Rig(R); const m = new Mesh(); for (const l of world.logs) log(m, l, l.y); R.logs = R.part(m); bike = new Bike(world, BIKES.adventure); R.onlost = () => { show('load'); t.textContent = 'The graphics were interrupted. Reload the page to continue.'; };
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.classList.add('keys');
   toMenu(); last = performance.now(); self.game = { step, tick, world, input, LEVELS, get bike() { return bike; }, get lesson() { return lesson; }, get mode() { return mode; }, open: openLevel, start: startLevel, R, store, auto }; requestAnimationFrame(frame);
 }
 boot();
