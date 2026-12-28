@@ -16,11 +16,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm test
+      # actions/checkout@v4 cannot read SHA-256 repositories such as this one
+      - name: Get the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh repo clone "$GITHUB_REPOSITORY" . && git checkout -q "$GITHUB_SHA"
+      - run: node --version && npm test
 
   deploy:
     needs: test
@@ -33,7 +34,11 @@ jobs:
       TARGET: ${{ secrets.HETZNER_PATH }}
       PORT: ${{ vars.HETZNER_PORT || '22' }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout@v4 cannot read SHA-256 repositories such as this one
+      - name: Get the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh repo clone "$GITHUB_REPOSITORY" . && git checkout -q "$GITHUB_SHA"
       - name: Upload to Hetzner
         run: |
           for v in HOST USER_NAME KEY KNOWN_HOSTS TARGET; do
