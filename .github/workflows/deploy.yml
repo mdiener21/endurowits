@@ -1,0 +1,46 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.HETZNER_HOST }}
+      USER_NAME: ${{ secrets.HETZNER_USER }}
+      KEY: ${{ secrets.HETZNER_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
+      TARGET: ${{ secrets.HETZNER_PATH }}
+      PORT: ${{ vars.HETZNER_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload to Hetzner
+        run: |
+          for v in HOST USER_NAME KEY KNOWN_HOSTS TARGET; do
+            if [ -z "${!v}" ]; then echo "::notice::Deploy skipped, secret for $v is not set yet"; exit 0; fi
+          done
+          mkdir -p dist ~/.ssh && chmod 700 ~/.ssh
+          cp -r index.html style.css icon.svg manifest.webmanifest src dist/
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -rtz -e "ssh -p $PORT -i $HOME/.ssh/deploy" dist/ "$USER_NAME@$HOST:${TARGET%/}/"

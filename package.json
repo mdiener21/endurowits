@@ -1,0 +1,12 @@
+{
+  "name": "endurowits",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Learn to ride off road in 3D, from the first roll to alpine enduro",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test"
+  }
+}

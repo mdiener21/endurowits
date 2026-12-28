@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Endurowits</title>
+<meta name="claude:search" content="A 3D motorcycle game and riding school set in a miniature Carinthia with a lake, forest and snowy peaks. Players learn clutch, brakes, gears and off-road technique over ten levels, then ride adventure, motocross and enduro routes with touch controls. Realistic look with sunset light, clouds and film grading. Also an enduro simulator, dirt bike trainer or moto game.">
+<meta name="description" content="Learn to ride off road in 3D, from the first roll to alpine enduro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16231d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the ride"></canvas>
+
+<main id="load"><h1>Endurowits</h1><p id="loadText" role="status">Raising the mountains</p><div class="bar"><i id="loadBar"></i></div></main>
+
+<main id="menu" hidden>
+  <header><h1>Endurowits</h1><p>Learn to ride off road, one sign at a time.</p><button id="free" class="plain">Free ride</button></header>
+  <nav id="signs" aria-label="Levels"></nav>
+</main>
+
+<section id="sheet" class="panel" hidden role="dialog" aria-labelledby="sheetName"></section>
+
+<div id="hud" hidden>
+  <div id="dash"><b id="speed">0</b><span>km/h</span><em id="gear">N</em><div id="rpm"><i></i></div><small id="ground"></small></div>
+  <div id="coach" role="status" aria-live="polite"><p></p></div>
+  <div id="note" role="status"></div>
+  <div id="tools"><button id="cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg></button><button id="reset" aria-label="Back to the trail"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+  <div id="track"><i></i></div>
+  <div id="pads">
+    <div id="left"><div id="clutch" class="lever"><span>Clutch</span></div><div id="stick"><i></i><span class="n">Forward</span><span class="s">Back</span></div></div>
+    <div id="right"><div id="mid"><button id="up" aria-label="Gear up">+</button><button id="down" aria-label="Gear down">−</button><button id="stand">Stand</button><div id="rear" class="lever"><span>Rear</span></div><div id="front" class="lever"><span>Front</span></div></div><div id="throttle"><span>Gas</span></div></div>
+  </div>
+</div>
+<noscript>Endurowits needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
